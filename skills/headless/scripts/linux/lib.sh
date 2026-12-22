@@ -24,20 +24,26 @@ settings_env() {
   [ -f "$json" ] || die "$CONFIG has no settings.json; run new-config.sh first"
   if command -v jq > /dev/null; then
     raw="$(jq -r 'def b(d; n): if . == null then d elif type == "boolean" then . else "not-true-or-false:\(n)" end;
+      def f(k): if type == "object" then .[k] elif . == null then null else "" end;
       "USER_NAME=\(.user // "")",
       "HOST_NAME=\(.hostName // "")",
       "KEY_ONLY=\(.keyOnlySsh | b(true; "keyOnlySsh"))",
       "AUTO_LOGIN=\(.autoLogin | b(true; "autoLogin"))",
-      "TAILSCALE=\(.tailscale.enable | b(false; "tailscale.enable"))",
-      "NEVER_SLEEP=\(.extras.neverSleep | b(true; "extras.neverSleep"))",
-      "AUTO_UPDATES=\(.extras.autoUpdates | b(true; "extras.autoUpdates"))",
+      "TAILSCALE=\(.tailscale | f("enable") | b(false; "tailscale.enable"))",
+      "NEVER_SLEEP=\(.extras | f("neverSleep") | b(true; "extras.neverSleep"))",
+      "AUTO_UPDATES=\(.extras | f("autoUpdates") | b(true; "extras.autoUpdates"))",
       ((.sshKeys // [])[] | "AUTHORIZED_KEY=\(.)")' "$json")" || die "settings.json is not valid JSON"
   elif command -v plutil > /dev/null; then
     p() { plutil -extract "$1" raw -o - "$json" 2> /dev/null; }
     pb() {
-      local t
+      local t=dictionary
       # A missing setting fails (with its message on standard output); null is (any).
-      t="$(plutil -type "$1" "$json" 2> /dev/null)" || t=missing
+      case "$1" in *.*) t="$(plutil -type "${1%.*}" "$json" 2> /dev/null)" || t=missing ;; esac
+      case "$t" in
+        dictionary) t="$(plutil -type "$1" "$json" 2> /dev/null)" || t=missing ;;
+        missing | '(any)') ;;
+        *) t=other ;;
+      esac
       case "$t" in
         bool) p "$1" ;;
         missing | '(any)') echo "$2" ;;
@@ -64,14 +70,18 @@ def b(v, d, n):
     if not isinstance(v, bool):
         return "not-true-or-false:" + n
     return "true" if v else "false"
-e = s.get("extras", {})
+def f(p, k):
+    p = s.get(p)
+    if isinstance(p, dict):
+        return p.get(k)
+    return None if p is None else ""
 print("USER_NAME=" + str(s.get("user", "")))
 print("HOST_NAME=" + (s.get("hostName") or ""))
 print("KEY_ONLY=" + b(s.get("keyOnlySsh"), True, "keyOnlySsh"))
 print("AUTO_LOGIN=" + b(s.get("autoLogin"), True, "autoLogin"))
-print("TAILSCALE=" + b(s.get("tailscale", {}).get("enable"), False, "tailscale.enable"))
-print("NEVER_SLEEP=" + b(e.get("neverSleep"), True, "extras.neverSleep"))
-print("AUTO_UPDATES=" + b(e.get("autoUpdates"), True, "extras.autoUpdates"))
+print("TAILSCALE=" + b(f("tailscale", "enable"), False, "tailscale.enable"))
+print("NEVER_SLEEP=" + b(f("extras", "neverSleep"), True, "extras.neverSleep"))
+print("AUTO_UPDATES=" + b(f("extras", "autoUpdates"), True, "extras.autoUpdates"))
 for k in s.get("sshKeys", []):
     print("AUTHORIZED_KEY=" + k)
 PY

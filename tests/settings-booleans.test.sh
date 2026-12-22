@@ -60,10 +60,15 @@ for r in $readers; do
   [ "$(line "$r" '"keyOnlySsh": null, "tailscale": { "enable": null }' KEY_ONLY)" = KEY_ONLY=true ] \
     && [ "$(line "$r" '"tailscale": { "enable": null }' TAILSCALE)" = TAILSCALE=false ] \
     && pass "$r: null takes the default" || fail "$r: null"
+  out="$(render "$r" '"tailscale": null, "extras": null')"
+  printf '%s\n' "$out" | grep -qx TAILSCALE=false && printf '%s\n' "$out" | grep -qx NEVER_SLEEP=true \
+    && printf '%s\n' "$out" | grep -qx AUTO_UPDATES=true \
+    && pass "$r: null tailscale and extras take the defaults" || fail "$r: null tailscale and extras: $out"
   # Not a JSON boolean: refused, naming the setting.
   for bad in '"tailscale": { "enable": "false" }|tailscale.enable' '"tailscale": { "enable": "true" }|tailscale.enable' \
     '"keyOnlySsh": "false"|keyOnlySsh' '"autoLogin": 0|autoLogin' '"extras": { "neverSleep": "no" }|extras.neverSleep' \
-    '"extras": { "autoUpdates": "" }|extras.autoUpdates'; do
+    '"extras": { "autoUpdates": "" }|extras.autoUpdates' '"tailscale": true|tailscale.enable' \
+    '"tailscale": "false"|tailscale.enable' '"extras": "x"|extras.neverSleep' '"extras": [true]|extras.neverSleep'; do
     out="$(render "$r" "${bad%|*}")"
     case "$out" in
       "refused: "*"${bad##*|} must be true or false"*) pass "$r: refuses ${bad%|*}" ;;
