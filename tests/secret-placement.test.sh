@@ -71,8 +71,8 @@ for p in linux mac windows; do
   fi
   grep -qxF "TAILSCALE_KEY_REF=env:$tmp/private/tail.env:TAILSCALE_KEY" "$cfg/headless.env" \
     && pass "$p: headless.env records the reference" || fail "$p: headless.env: $(grep TAILSCALE "$cfg/headless.env" || true)"
-  printf '%s\n' "$(staged "$cfg")" | grep -qx settings.json \
-    && printf '%s\n' "$(staged "$cfg")" | grep -qx headless.env \
+  grep -qx settings.json <<< "$(staged "$cfg")" \
+    && grep -qx headless.env <<< "$(staged "$cfg")" \
     && pass "$p: settings.json and headless.env are staged" || fail "$p: staged: $(staged "$cfg" | tr '\n' ' ')"
   if git -C "$cfg" grep --cached -qF "$ts_value"; then
     fail "$p: the Tailscale secret is in the index"
