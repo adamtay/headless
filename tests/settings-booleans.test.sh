@@ -53,16 +53,16 @@ for r in $readers; do
     && pass "$r: keyOnlySsh false" || fail "$r: keyOnlySsh false"
   # Missing or null: the documented defaults (references/linux.md).
   out="$(render "$r" '"extras": {}')"
-  printf '%s\n' "$out" | grep -qx KEY_ONLY=true && printf '%s\n' "$out" | grep -qx AUTO_LOGIN=true \
-    && printf '%s\n' "$out" | grep -qx TAILSCALE=false && printf '%s\n' "$out" | grep -qx NEVER_SLEEP=true \
-    && printf '%s\n' "$out" | grep -qx AUTO_UPDATES=true \
+  grep -qx KEY_ONLY=true <<< "$out" && grep -qx AUTO_LOGIN=true <<< "$out" \
+    && grep -qx TAILSCALE=false <<< "$out" && grep -qx NEVER_SLEEP=true <<< "$out" \
+    && grep -qx AUTO_UPDATES=true <<< "$out" \
     && pass "$r: missing settings take their defaults" || fail "$r: defaults: $out"
   [ "$(line "$r" '"keyOnlySsh": null, "tailscale": { "enable": null }' KEY_ONLY)" = KEY_ONLY=true ] \
     && [ "$(line "$r" '"tailscale": { "enable": null }' TAILSCALE)" = TAILSCALE=false ] \
     && pass "$r: null takes the default" || fail "$r: null"
   out="$(render "$r" '"tailscale": null, "extras": null')"
-  printf '%s\n' "$out" | grep -qx TAILSCALE=false && printf '%s\n' "$out" | grep -qx NEVER_SLEEP=true \
-    && printf '%s\n' "$out" | grep -qx AUTO_UPDATES=true \
+  grep -qx TAILSCALE=false <<< "$out" && grep -qx NEVER_SLEEP=true <<< "$out" \
+    && grep -qx AUTO_UPDATES=true <<< "$out" \
     && pass "$r: null tailscale and extras take the defaults" || fail "$r: null tailscale and extras: $out"
   # Not a JSON boolean: refused, naming the setting.
   for bad in '"tailscale": { "enable": "false" }|tailscale.enable' '"tailscale": { "enable": "true" }|tailscale.enable' \
