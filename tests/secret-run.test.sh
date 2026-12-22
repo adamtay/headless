@@ -51,8 +51,8 @@ LIB="$HERE/../skills/headless/scripts/mac/lib.sh"
 consumer='. "$1"; PASSWORD_REF=cmd:fixture; read_password; echo consumer-accepted'
 status=0
 out="$("$RUN" "cmd:printf probe-data; exit 7" -- /bin/bash -c "$consumer" consumer "$LIB" 2>&1)" || status=$?
-if [ "$status" -ne 0 ] && printf '%s' "$out" | grep -q 'no password for cmd:fixture' \
-  && ! printf '%s' "$out" | grep -q -e consumer-accepted -e probe-data; then
+if [ "$status" -ne 0 ] && [[ "$out" == *'no password for cmd:fixture'* ]] \
+  && [[ "$out" != *consumer-accepted* ]] && [[ "$out" != *probe-data* ]]; then
   pass "a store command that prints and then fails gives the step nothing"
 else
   fail "failed store command with output: status $status: $out"
@@ -61,7 +61,7 @@ out="$("$RUN" "cmd:printf probe-data" -- /bin/bash -c "$consumer" consumer "$LIB
 [ "$out" = consumer-accepted ] && pass "a store command that succeeds still reaches the reader" || fail "succeeding store command: $out"
 status=0
 out="$("$RUN" "cmd:exit 7" -- /bin/bash -c "$consumer" consumer "$LIB" 2>&1)" || status=$?
-[ "$status" -ne 0 ] && printf '%s' "$out" | grep -q 'no password for cmd:fixture' \
+[ "$status" -ne 0 ] && [[ "$out" == *'no password for cmd:fixture'* ]] \
   && pass "a store command that fails silently still stops the reader" || fail "silent failing store command: status $status: $out"
 status=0
 "$RUN" "cmd:printf probe-data" -- /bin/bash -c 'IFS= read -r got <&3; exit 9' > /dev/null 2>&1 || status=$?
